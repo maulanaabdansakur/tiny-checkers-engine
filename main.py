@@ -10,8 +10,8 @@ for i in range(32):
    j.append(c*4+(e-(c&1))//2 if 0<=c<8 and 0<=e<8 else -1)
   else:s.append(-1);j.append(-1)
  S.append(s);J.append(j)
-P=[0,0,0,0,2,2,2,2,4,4,4,4,6,6,6,6,8,8,8,8,12,12,12,12,18,18,18,18,0,0,0,0]
-K=[0,1,1,0,1,2,2,1,1,2,3,2,0,2,2,0,0,2,2,0,2,3,2,1,1,2,2,1,0,1,1,0]
+P=[-1,8,4,8,0,0,0,-1,1,5,5,2,4,7,7,3,6,10,10,7,11,14,14,10,15,16,16,16,0,0,0,-1]
+K=[-6,0,3,-3,0,6,3,-3,0,6,9,3,6,12,9,3,3,9,12,6,3,9,6,0,-3,3,6,0,-3,3,0,-6]
 def C(b,w,q,p,c,o):
  v=b[q];x=0
  for d in ((0,1) if v==1 else (2,3) if v==3 else (0,1,2,3)):
@@ -48,18 +48,17 @@ def A(b,m):
  elif v==3 and r==0:v=4
  n[p[-1]]=v;return n
 def E(b):
- s=0;n=0
+ s=0;n=0;m=0
  for q in range(32):
   v=b[q]
   if not v:continue
-  n+=1;r=q>>2;f=(q&3)*2+(r&1)
-  if v==1:s+=100+P[q]+(6 if r==0 and f in(0,6) else 0)
-  elif v==2:s+=130+K[q]*3
-  elif v==3:s-=100+P[31-q]+(6 if r==7 and f in(1,7) else 0)
-  else:s-=130+K[31-q]*3
- if s:s+= (1 if s>0 else -1)*(abs(s)*(24-n)//64)
- return s
-N=0;L=10000;T={};R=[None]*64
+  n+=1
+  if v==1:s+=100+P[q];m+=100
+  elif v==2:s+=130+K[q];m+=130
+  elif v==3:s-=100+P[31-q];m-=100
+  else:s-=130+K[31-q];m-=130
+ return s+int(m*(24-n)/96)
+N=0;L=10000;T={};R=[None]*128
 def Q(b,w,m,a,B,y):
  global N;N+=1
  if N>L:raise TimeoutError
@@ -85,17 +84,18 @@ def F(b,w,d,a,B,y,c):
  if d<=0:
   if h:return Q(b,w,m,a,B,y)
   e=E(b);return e if w==0 else -e
- k=(tuple(b),w,c);t=T.get(k);g=None
+ k=bytes(b)+bytes((w,c));t=T.get(k);g=None
  if t and t[0]>=d:
   _,v,f,g=t
   if f==0:return v
   if f==1 and v>=B:return v
   if f==2 and v<=a:return v
- r=R[y] if y<64 else None
+ r=R[y*2] if y<64 else None
  def o(x):
   z=0
   if x==g:z+=100000
   elif x==r:z+=50000
+  elif x==R[y*2+1]:z+=40000
   z+=len(x[1])*1000;v=b[x[0][0]]
   if (v==1 and x[0][-1]>>2==7) or (v==3 and x[0][-1]>>2==0):z+=500
   return -z
@@ -107,7 +107,8 @@ def F(b,w,d,a,B,y,c):
   if s>v:
    v=s
    if v>=B:
-    if not x[1] and y<64:R[y]=x
+    if not x[1] and y<64:
+     if R[y*2]!=x:R[y*2+1]=R[y*2];R[y*2]=x
     break
  T[k]=(d,z,2 if z<=a else 1 if z>=B else 0,e);return z
 def M(b,w,c):
